@@ -17,7 +17,7 @@ class App {
     this.soundIcon(); this.home();
   }
   show(v) { this.view = v; document.querySelectorAll('.view').forEach(e => { e.hidden = e.id !== v; }); this.count(); }
-  count() { document.querySelectorAll('.coins').forEach(e => { e.textContent = esc(this.store.d.lights); }); $('#best').textContent = esc(this.store.d.best); if (this.res) $('#oL').textContent = '+' + esc(this.res); }
+  count() { document.querySelectorAll('.coins').forEach(e => { e.textContent = esc(this.store.d.lights); }); $('#best').textContent = esc(this.store.d.best); $('#oL').textContent = '+' + esc(this.res || 0); }
   soundIcon() { document.querySelectorAll('.snd').forEach(b => b.classList.toggle('off', !this.sound.on)); }
   buzz(ms) { if (this.sound.on && navigator.vibrate) navigator.vibrate(ms); }
   home() { this.scene.reset(true); this.show('menu'); this.g = this.store.gift(); $('#gift').hidden = !this.g || !this.store.d.runs; if (this.g) { $('#gday').textContent = Lang.t('gday', this.g.day); $('#gtxt').textContent = Lang.t('gift', this.g.n); } $('#rec').hidden = !this.store.d.best; }
