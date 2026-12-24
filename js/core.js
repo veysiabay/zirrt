@@ -1,5 +1,5 @@
 // Oyun kuralları: çizimden bağımsız, tek başına adımlanabilir (test botu da bunu kullanır)
-const W = 720, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const W = 720, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LONG = 70000, hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 class Track { // fermuarın kıvrılan yolu
   x(d) { return W / 2 + clamp(40 + d * 0.01, 40, 165) * Math.sin(d / 620) * Math.cos(d / 1430); }
@@ -11,7 +11,7 @@ class Obstacle {
   step(t, seam) { const was = this.hit; this.hit = this.touch(t + this.t0, seam); if (was && !this.hit) this.freed = t; }
 }
 class Paw extends Obstacle { // yandan uzanıp çekilen kedi patisi
-  constructor(d, t0, hard, side) { super(d, t0, hard); this.kind = 'paw'; this.side = side; this.T = 2.3 - 0.7 * hard; }
+  constructor(d, t0, hard, side) { super(d, t0, hard); this.kind = 'paw'; this.side = side; this.T = 2.7 - 0.8 * hard; }
   touch(t, seam) {
     const p = (t % this.T) / this.T, e = p < 0.12 ? p / 0.12 : p < 0.4 ? 1 : p < 0.52 ? 1 - (p - 0.4) / 0.12 : 0;
     this.warn = p > 0.8; // uzanmadan önce kıpırdar
@@ -21,12 +21,12 @@ class Paw extends Obstacle { // yandan uzanıp çekilen kedi patisi
   }
 }
 class Needle extends Obstacle { // kumaşı boydan boya diken iğne
-  constructor(d, t0, hard) { super(d, t0, hard); this.kind = 'needle'; this.half = 22; this.w = 1.7 + 1.1 * hard; }
-  touch(t, seam) { this.x = W / 2 + 320 * Math.sin(t * this.w); this.dir = Math.cos(t * this.w) < 0 ? -1 : 1; return Math.abs(this.x - seam) < 58; }
+  constructor(d, t0, hard) { super(d, t0, hard); this.kind = 'needle'; this.half = 22; this.w = 1.45 + 1.1 * hard; }
+  touch(t, seam) { this.x = W / 2 + 320 * Math.sin(t * this.w); this.dir = Math.cos(t * this.w) < 0 ? -1 : 1; return Math.abs(this.x - seam) < 50; }
 }
 class Button extends Obstacle { // yuvarlanan düğmeler
-  constructor(d, t0, hard, side) { super(d, t0, hard); this.kind = 'button'; this.side = side; this.v = 330 + 190 * hard; }
-  touch(t, seam) { const p = (t * this.v) % (W + 260) - 130; this.x = this.side < 0 ? p : W - p; return Math.abs(this.x - seam) < 70; }
+  constructor(d, t0, hard, side) { super(d, t0, hard); this.kind = 'button'; this.side = side; this.v = 290 + 190 * hard; }
+  touch(t, seam) { const p = (t * this.v) % (W + 260) - 130; this.x = this.side < 0 ? p : W - p; return Math.abs(this.x - seam) < 60; }
 }
 
 class Run { // bir tur
@@ -35,17 +35,17 @@ class Run { // bir tur
     this.obs = []; this.lights = []; this.next = 1000; this.n = 0; this.combo = 0; this.got = 0; this.fever = 0; this.charge = 0; this.safe = 0;
     this.near = 0; this.fevers = 0; this.dead = false; this.hold = false; this.revived = false; this.fill();
   }
-  get hard() { return clamp(this.pos / 48000, 0, 1); }
+  get hard() { return clamp(this.pos / LONG, 0, 1); }
   get vmax() { return 500 + 330 * this.hard; }
   get metres() { return Math.floor(this.pos / 100); }
   get danger() { return clamp(1 - (this.pos - this.cut - 110) / 330, 0, 1); }
   fill() {
     while (this.next < this.pos + 2200) {
-      const d = this.next, h = clamp(d / 48000, 0, 1), r = Math.random, side = r() < 0.5 ? -1 : 1, kinds = d < 2600 ? 1 : d < 5200 ? 2 : 3;
-      const k = Math.floor(r() * kinds), mk = (dd, s) => k === 0 ? new Paw(dd, r() * 3, h, s) : k === 1 ? new Button(dd, r() * 3, h, s) : new Needle(dd, r() * 3, h);
+      const d = this.next, h = clamp(d / LONG, 0, 1), r = Math.random, side = r() < 0.5 ? -1 : 1, kinds = d < 2600 ? 1 : d < 5200 ? 2 : 3;
+      const k = Math.floor(r() * kinds), ez = h - 0.6 * Math.max(0, 1 - d / 5000), /* ilk engeller ağır çekim */ mk = (dd, s) => k === 0 ? new Paw(dd, r() * 3, ez, s) : k === 1 ? new Button(dd, r() * 3, ez, s) : new Needle(dd, r() * 3, ez);
       this.obs.push(mk(d, side));
-      const twin = d > 6000 && r() < 0.18 + 0.25 * h; if (twin) this.obs.push(mk(d + 150, -side));
-      const gap = 700 - 210 * h + (twin ? 150 : 0), from = d + (twin ? 270 : 120), c = 2 + Math.floor(r() * 3), ph = r() * 6;
+      const twin = d > 6000 && r() < 0.1 + 0.25 * h; if (twin) this.obs.push(mk(d + 150, -side));
+      const gap = 760 - 210 * h + (twin ? 150 : 0), from = d + (twin ? 270 : 120), c = 2 + Math.floor(r() * 3), ph = r() * 6;
       for (let i = 0; i < c; i++) this.lights.push({ d: from + i * (gap - (twin ? 390 : 240)) / c, a: 34 + 48 * h * r(), w: 1.6 + r() * 1.6, ph: ph + i * 0.7, gold: this.n > 3 && r() < 0.04 });
       this.next += gap; this.n++;
     }
@@ -59,12 +59,12 @@ class Run { // bir tur
     this.v += clamp(target - this.v, -(f || this.hold ? 2600 : 4200) * dt, 2600 * dt);
     const old = this.pos; this.pos += this.v * dt;
     // makas: geride kalırsa yetişir, oyuncu durdukça yaklaşır
-    if (this.started || this.hold) { this.started = true; this.cut += (f ? this.v : this.vmax * (0.42 + 0.24 * this.hard)) * dt; }
+    if (this.started || this.hold) { this.started = true; this.cut += (f ? this.v : this.vmax * (0.35 + 0.23 * this.hard)) * dt; }
     this.cut = Math.max(this.cut, this.pos - 640);
     for (const o of this.obs) {
       if (o.gone) continue;
       const seam = this.track.x(o.d); o.step(this.t, seam);
-      if (Math.abs(o.d - this.pos) < o.half + 26 && o.hit) {
+      if (Math.abs(o.d - this.pos) < o.half + 12 && o.hit) {
         if (f || this.safe > 0) { o.gone = true; if (f) { this.got += 5; this.emit('smash', o); } } else return this.die('hit', o);
       }
       if (!o.passed && o.d + o.half + 26 < this.pos) { o.passed = true; if (!f && this.t - o.freed < 0.3) { this.near++; this.got += 3; this.emit('near', o); } }
